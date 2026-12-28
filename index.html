@@ -8867,8 +8867,10 @@ goMenu=function(){cTanca();cMenu()};
 /* segon pla: tot el que falta, primer els jocs i després les cançons; en acabar, fora els fitxers de versions anteriors */
 async function segonPla(){try{await dLlest;if(!dCache)return;const L=[],S=new Set(),afegeix=D=>{for(const g of sortedGames())for(const x of D[g.id]||[])if(!S.has(x[0])){S.add(x[0]);L.push(x)}};
     afegeix(DADES);afegeix(DADES_MUS);for(const x of DADES_MUS['']||[])if(!S.has(x[0])){S.add(x[0]);L.unshift(x)}
-    for(const x of L){if(TENIM.has(x[0]))continue;
-      const r=await fetch(x[0],{priority:'low'});if(!r.ok)throw Error(x[0]);await dCache.put(x[0],r);TENIM.add(x[0])}
+    /* de quatre en quatre i amb prioritat baixa: són molts fitxers petits i d'un en un l'espera de la xarxa ho allarga molt */
+    let i=0,ko=null;const f=async()=>{while(i<L.length&&!ko){const x=L[i++];if(TENIM.has(x[0]))continue;
+      try{const r=await fetch(x[0],{priority:'low'});if(!r.ok)throw Error(x[0]+' '+r.status);await dCache.put(x[0],r);TENIM.add(x[0])}catch(e){ko=e}}};
+    await Promise.all([f(),f(),f(),f()]);if(ko)throw ko;
     for(const r of await dCache.keys()){const u=r.url.slice(r.url.lastIndexOf('dades/'));if(!S.has(u))await dCache.delete(r)}
     document.documentElement.dataset.fora='1';
     /* si és instal·lada, es demana al sistema que no n'esborri les dades quan falti espai (no surt cap avís) */
